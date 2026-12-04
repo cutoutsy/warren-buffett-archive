@@ -4,8 +4,10 @@
 
 这个仓库同时是一个**静态阅读站**：构建脚本把 Markdown 渲染成纯 HTML，不需要服务器、数据库或前端框架，可以双击打开，也可以免费托管在 GitHub Pages。
 
-- 中文：<https://fengxiaochuan.github.io/warren-buffett-archive/>
-- English：<https://fengxiaochuan.github.io/warren-buffett-archive/en/>
+- 中文：<https://fengxc.me/warren-buffett-archive/>
+- English：<https://fengxc.me/warren-buffett-archive/en/>
+
+已绑定自定义域名 `fengxc.me`；`cutoutsy.github.io/warren-buffett-archive/` 会自动跳转过去。
 
 > 信的内容版权归伯克希尔·哈撒韦公司所有，本站仅供个人阅读。
 
@@ -79,8 +81,9 @@ dist/                       构建产物（不入库）
 
 2. 打开仓库 **Settings → Pages**，把 **Source** 设为 **GitHub Actions**。
 
-3. 之后每次 `git push` 到 `main`，`.github/workflows/pages.yml` 会自动测试、构建并发布；几十秒后访问
-   `https://<你的用户名>.github.io/warren-buffett-archive/`。
+3. 之后每次 `git push` 到 `main`，`.github/workflows/pages.yml` 会自动测试、构建并发布；几十秒后访问站点地址即可。
+
+本仓库当前已上线：<https://fengxc.me/warren-buffett-archive/>。
 
 以后想加内容，可以直接在 GitHub 网页上编辑或上传 Markdown，提交后站点自动更新，不需要在本地装环境。
 
