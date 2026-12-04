@@ -1,10 +1,33 @@
 #!/usr/bin/env node
-import { cpSync, mkdirSync, rmSync, writeFileSync, watch } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync, watch } from 'node:fs';
+import { join, resolve, sep } from 'node:path';
 
 import { loadSite, neighbors, ROOT } from './lib/content.mjs';
 import { render } from './lib/markdown.mjs';
 import { docPage, docPath, homePage, homePath, sectionPage, sectionPath } from './lib/pages.mjs';
+
+/** 会被构建清空的目录，绝不能作为输出目录。 */
+const PROTECTED_DIRS = ['.git', 'cn', 'en', 'content', 'site', 'scripts', 'tests', 'docs', 'node_modules'];
+
+/**
+ * 输出目录会被 rm -rf，先挡住「仓库根、上级目录、源码目录」这几种误操作。
+ */
+export function assertSafeOutDir(outDir) {
+  const target = resolve(outDir);
+  const root = resolve(ROOT);
+
+  if (target === root) throw new Error(`拒绝清空仓库根目录作为输出：${target}`);
+  if (root.startsWith(target + sep)) throw new Error(`拒绝输出到仓库的上级目录：${target}`);
+
+  for (const name of PROTECTED_DIRS) {
+    const dir = join(root, name);
+    if (target === dir || target.startsWith(dir + sep)) {
+      throw new Error(`拒绝清空受保护的目录：${target}`);
+    }
+  }
+
+  return target;
+}
 
 /** 字符数：中文按字，用于「约 N 字」。去掉 Markdown 记号与代码块。 */
 export function countChars(body) {
@@ -31,8 +54,9 @@ function writePage(outDir, path, html) {
  * @returns {{ pages: number, outDir: string }}
  */
 export function build({ outDir = join(ROOT, 'dist'), site = loadSite() } = {}) {
-  rmSync(outDir, { recursive: true, force: true });
-  mkdirSync(outDir, { recursive: true });
+  const target = assertSafeOutDir(outDir);
+  rmSync(target, { recursive: true, force: true });
+  mkdirSync(target, { recursive: true });
 
   let pages = 0;
   const langs = site.langs ?? ['cn', 'en'];
@@ -43,6 +67,7 @@ export function build({ outDir = join(ROOT, 'dist'), site = loadSite() } = {}) {
 
     for (const section of site.sections) {
       const docs = section.langs[lang] ?? [];
+      const altDocs = section.langs[lang === 'cn' ? 'en' : 'cn'] ?? [];
 
       writePage(outDir, sectionPath(lang, section), sectionPage({ site, lang, section }));
       pages += 1;
@@ -62,6 +87,7 @@ export function build({ outDir = join(ROOT, 'dist'), site = loadSite() } = {}) {
             next,
             content: render(doc.body),
             stats: { chars: countChars(doc.body), words: countWords(doc.body) },
+            altDoc: altDocs.find((candidate) => candidate.year === doc.year) ?? null,
           }),
         );
         pages += 1;
@@ -69,9 +95,9 @@ export function build({ outDir = join(ROOT, 'dist'), site = loadSite() } = {}) {
     }
   }
 
-  cpSync(join(ROOT, 'site/assets'), join(outDir, 'assets'), { recursive: true });
+  cpSync(join(ROOT, 'site/assets'), join(target, 'assets'), { recursive: true });
 
-  return { pages, outDir };
+  return { pages, outDir: target };
 }
 
 function parseArgs(argv) {
@@ -97,7 +123,13 @@ function main() {
 
   console.log(`✎ 监听 ${dirs.join('、')} 的改动，Ctrl+C 退出`);
   for (const dir of new Set(dirs)) {
-    watch(join(ROOT, dir), { recursive: true }, () => {
+    const absolute = join(ROOT, dir);
+    if (!existsSync(absolute)) {
+      console.warn(`⚠ 跳过不存在的目录：${dir}`);
+      continue;
+    }
+
+    watch(absolute, { recursive: true }, () => {
       clearTimeout(timer);
       timer = setTimeout(() => {
         try {

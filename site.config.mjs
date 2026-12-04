@@ -2,7 +2,7 @@
  * 站点配置。新增栏目时在这里加一项即可。
  *
  * dirs 是相对仓库根目录的路径：{ cn, en }。
- * kind: 'yearly' 表示文件名是年份（如 1990.md），页面按年份排序、生成上下篇。
+ * kind: 目前只支持 'yearly'（文件名是年份，如 1990.md，按年份排序并生成上下篇）。
  */
 export const site = {
   title: {
@@ -13,7 +13,6 @@ export const site = {
     cn: '伯克希尔·哈撒韦致股东信，1977–2024',
     en: "Berkshire Hathaway shareholder letters, 1977–2024",
   },
-  defaultLang: 'cn',
   langs: ['cn', 'en'],
   sections: [
     {

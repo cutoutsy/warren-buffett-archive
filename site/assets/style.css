@@ -670,6 +670,27 @@ a:hover {
   }
 }
 
+/* 禁用 JS 时：窄屏侧栏直接摊在正文上方，年份链接仍然可达。 */
+@media (max-width: 860px) {
+  .no-js .nav-toggle {
+    display: none;
+  }
+
+  .no-js .sidebar {
+    position: static;
+    transform: none;
+    max-height: none;
+    width: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 1.25rem 0;
+  }
+
+  .no-js .sidebar .year-grid {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
+
 @media print {
   .topbar,
   .sidebar,
@@ -688,6 +709,11 @@ a:hover {
   }
 
   .prose pre {
+    white-space: pre-wrap;
+    overflow: visible;
+  }
+
+  .prose pre code {
     white-space: pre-wrap;
   }
 }

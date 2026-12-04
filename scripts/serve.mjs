@@ -19,7 +19,16 @@ const TYPES = {
 
 const server = createServer((request, response) => {
   const url = new URL(request.url, `http://${request.headers.host}`);
-  let path = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, '');
+  let pathname;
+  try {
+    pathname = decodeURIComponent(url.pathname);
+  } catch {
+    response.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' });
+    response.end('400 Bad Request');
+    return;
+  }
+
+  let path = normalize(pathname).replace(/^(\.\.[/\\])+/, '');
   let file = join(ROOT_DIR, path);
 
   if (!file.startsWith(ROOT_DIR)) {

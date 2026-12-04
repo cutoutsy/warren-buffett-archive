@@ -331,3 +331,16 @@ git commit -m "chore: verify site build"
 | 4 | 所有正文都生成目录 | 只有 `h2` 数量 ≥ 4 才生成 | 1970–1990 年代的信多为小标题极少的长文，目录只有一两项反而碍事 |
 | 5 | 字数 | 中文按去空白的字符数，英文按分词数 | 中英文的「长度」不是一回事，分别标注「约 N 字」「~N words」 |
 | 6 | 方案里没写 | 额外加了 `scripts/check-links.mjs` 与打印样式 | 链接检查让 CI 能在发布前拦住坏链；打印样式是一行成本 |
+
+## 评审后修复（2026-12-04）
+
+独立评审跑出 4 个 Important，已全部修复并加测试：
+
+| # | 问题 | 修复 |
+|---|---|---|
+| 1 | 另一种语言缺该年份时，语言切换是死链，并会让 `check-links` 挂掉 CI | `build()` 传入 `altDoc`；缺失时连接到对方栏目页（`scripts/lib/pages.mjs`、`scripts/build.mjs`） |
+| 2 | 测试写死 96 篇 / 1977–2024，新增一年就 5 个失败，CI 在 `npm test` 阻断 | 计数、首尾年份、页数全部从 `loadSite()` 派生；单测改用临时 fixture root |
+| 3 | `--out .` 会先清空仓库再失败 | `assertSafeOutDir()` 拒绝仓库根、上级目录与源码目录 |
+| 4 | 窄屏禁用 JS 时侧栏不可达；抽屉关闭后仍能被 Tab 聚焦 | `html.no-js` + CSS 兜底；`site.js` 用 `inert` 管理抽屉，Esc 关闭后焦点回按钮 |
+
+同时修掉的 Minor：meta description 丢空格、空栏目渲染「0 篇」、同名目录导致构建失败、无一级标题时页面标题为空、`--watch` 目录不存在时崩溃、预览服务器畸形 URL 崩溃、中文页 aria-label 仍是英文、打印时 `pre` 仍溢出、Workflow 权限过宽 / `cancel-in-progress` 会打断部署、`defaultLang` 死配置。

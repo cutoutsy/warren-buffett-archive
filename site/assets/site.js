@@ -1,15 +1,34 @@
 (() => {
+  // 有 JS 时移除 no-js：没有 JS 的话，窄屏侧栏保持展开（见 style.css）。
+  document.documentElement.classList.remove('no-js');
+
   const body = document.body;
   const toggle = document.querySelector('.nav-toggle');
   const sidebar = document.getElementById('sidebar');
 
   if (toggle && sidebar) {
-    const setOpen = (open) => {
+    const narrow = window.matchMedia('(max-width: 860px)');
+
+    const setOpen = (open, { moveFocusToToggle = false } = {}) => {
       body.classList.toggle('nav-open', open);
       toggle.setAttribute('aria-expanded', String(open));
+      // 抽屉关闭时移出无障碍树与 Tab 顺序；桌面端侧栏始终可达。
+      sidebar.inert = narrow.matches && !open;
+
+      if (open) sidebar.querySelector('a')?.focus();
+      else if (moveFocusToToggle) toggle.focus();
     };
 
-    toggle.addEventListener('click', () => setOpen(!body.classList.contains('nav-open')));
+    const sync = () => {
+      sidebar.inert = narrow.matches && !body.classList.contains('nav-open');
+    };
+
+    setOpen(false);
+    narrow.addEventListener('change', sync);
+
+    toggle.addEventListener('click', () => {
+      setOpen(!body.classList.contains('nav-open'));
+    });
 
     sidebar.addEventListener('click', (event) => {
       if (event.target.closest('a')) setOpen(false);
@@ -22,7 +41,8 @@
     });
 
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key !== 'Escape' || !body.classList.contains('nav-open')) return;
+      setOpen(false, { moveFocusToToggle: true });
     });
   }
 

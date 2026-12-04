@@ -29,7 +29,9 @@ const TEXT = {
     prev: '上一封',
     next: '下一封',
     count: (chars) => `约 ${chars.toLocaleString('zh-CN')} 字`,
-    span: (a, b) => `${a}–${b} 年`,
+    span: (a, b) => (a === b ? `${a} 年` : `${a}–${b} 年`),
+    languageLabel: '语言',
+    pagerLabel: '翻页',
     footer: '内容版权归伯克希尔·哈撒韦公司所有，本站仅供个人阅读。',
     items: (n) => `${n} 篇`,
     bilingual: (n) => `${n} 封 · 中英双语`,
@@ -47,7 +49,9 @@ const TEXT = {
     prev: 'Previous letter',
     next: 'Next letter',
     count: (words) => `~${words.toLocaleString('en-US')} words`,
-    span: (a, b) => `${a}–${b}`,
+    span: (a, b) => (a === b ? `${a}` : `${a}–${b}`),
+    languageLabel: 'Language',
+    pagerLabel: 'Letters',
     footer: 'Letters © Berkshire Hathaway Inc. This site is for personal reading.',
     items: (n) => `${n} entries`,
     bilingual: (n) => `${n} letters · Chinese & English`,
@@ -90,7 +94,7 @@ function layout({
   const alt = lang === 'cn' ? 'en' : 'cn';
 
   return `<!doctype html>
-<html lang="${HTML_LANG[lang]}" data-lang="${lang}">
+<html lang="${HTML_LANG[lang]}" data-lang="${lang}" class="no-js">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -104,7 +108,7 @@ function layout({
 <header class="topbar">
   <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar">${t.years}</button>
   <a class="brand" href="${rel(currentPath, homePath(lang))}">${escapeHtml(site.title[lang])}</a>
-  <nav class="lang-switch" aria-label="Language">
+  <nav class="lang-switch" aria-label="${t.languageLabel}">
     <span aria-current="true">${t.this}</span>
     <a href="${rel(currentPath, altPath)}" hreflang="${HTML_LANG[alt]}">${t.other}</a>
   </nav>
@@ -128,6 +132,8 @@ ${main}
 
 function yearGrid(lang, section, docs, currentYear, currentPath, { label, className = 'year-grid' } = {}) {
   const t = TEXT[lang];
+  if (!docs.length) return '';
+
   const items = docs
     .map((doc) => {
       const href = rel(currentPath, docPath(lang, section, doc.year));
@@ -182,14 +188,15 @@ function nav(prev, next, lang, section, currentPath) {
   }
   if (!parts.length) return '';
 
-  return `    <nav class="pager" aria-label="Letters">
+  return `    <nav class="pager" aria-label="${t.pagerLabel}">
 ${parts.join('\n')}
     </nav>`;
 }
 
 function toc(headings, lang) {
   const items = headings.filter((heading) => heading.level >= 2 && heading.level <= 3);
-  if (items.length < 4) return '';
+  const h2Count = headings.filter((heading) => heading.level === 2).length;
+  if (h2Count < 4) return '';
 
   const links = items
     .map(
@@ -206,6 +213,18 @@ ${links}
     </nav>`;
 }
 
+/** 供 meta description 使用的纯文本摘要：去掉 Markdown 记号与代码块，保留词间空格。 */
+export function plainText(body, limit = 110) {
+  const text = body
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/[#>*|`_~\[\]]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  return text.length > limit ? `${text.slice(0, limit).trim()}…` : text;
+}
+
 export function homePage({ site, lang }) {
   const t = TEXT[lang];
   const currentPath = homePath(lang);
@@ -216,28 +235,26 @@ export function homePage({ site, lang }) {
     .map((section) => {
       const docs = section.langs[lang];
       const years = docs.map((doc) => doc.year);
-      const range = years.length
-        ? t.span(Math.min(...years), Math.max(...years))
-        : '';
+      const range = years.length ? t.span(Math.min(...years), Math.max(...years)) : '';
       const href = rel(currentPath, sectionPath(lang, section));
       const latest = docs.length
         ? ` · <a class="card-latest" href="${rel(currentPath, docPath(lang, section, years.at(-1)))}">${t.latest}</a>`
         : '';
+      const meta = docs.length ? `        <p class="card-meta">${range} · ${t.items(docs.length)}${latest}</p>\n` : '';
 
       return `      <li class="card">
         <a class="card-link" href="${href}">
           <h2>${escapeHtml(section.title[lang])}</h2>
           <p>${escapeHtml(section.intro?.[lang] ?? '')}</p>
         </a>
-        <p class="card-meta">${range} · ${t.items(docs.length)}${latest}</p>
-      </li>`;
+${meta}      </li>`;
     })
     .join('\n');
 
   const main = `    <section class="hero">
       <p class="kicker">${t.archive}</p>
       <h1>${escapeHtml(site.title[lang])}</h1>
-      <p class="lede">${escapeHtml(site.description[lang])}</p>
+      <p class="lede">${escapeHtml(site.description?.[lang] ?? '')}</p>
       ${span ? `<p class="stats">${t.span(span[0], span[1])} · ${t.bilingual(site.sections.flatMap((section) => section.langs[lang]).length)}</p>` : ''}
     </section>
     <ul class="cards">
@@ -247,8 +264,8 @@ ${cards}
   return layout({
     site,
     lang,
-    pageTitle: `${site.title[lang]} · ${site.description[lang]}`,
-    description: site.description[lang],
+    pageTitle: `${site.title[lang]} · ${site.description?.[lang] ?? ''}`,
+    description: site.description?.[lang] ?? '',
     currentPath,
     altPath,
     sidebar: siteSidebar(site, lang, currentPath),
@@ -269,7 +286,7 @@ export function sectionPage({ site, lang, section }) {
       <p class="kicker"><a href="${rel(currentPath, homePath(lang))}">${t.home}</a></p>
       <h1>${escapeHtml(section.title[lang])}</h1>
       <p class="lede">${escapeHtml(section.intro?.[lang] ?? '')}</p>
-      <p class="stats">${range}${years.length ? ` · ${t.items(docs.length)}` : ''}</p>
+      ${years.length ? `<p class="stats">${range} · ${t.items(docs.length)}</p>` : ''}
     </header>
 ${yearGrid(lang, section, docs, null, currentPath, { label: t.allYears, className: 'year-grid year-grid--all' })}`;
 
@@ -277,7 +294,7 @@ ${yearGrid(lang, section, docs, null, currentPath, { label: t.allYears, classNam
     site,
     lang,
     pageTitle: `${section.title[lang]} · ${site.title[lang]}`,
-    description: section.intro?.[lang] ?? site.description[lang],
+    description: section.intro?.[lang] ?? site.description?.[lang] ?? '',
     currentPath,
     altPath,
     sidebar: sectionSidebar(lang, section, docs, null, currentPath),
@@ -286,17 +303,20 @@ ${yearGrid(lang, section, docs, null, currentPath, { label: t.allYears, classNam
   });
 }
 
-export function docPage({ site, lang, section, doc, docs, prev, next, content, stats }) {
+export function docPage({ site, lang, section, doc, docs, prev, next, content, stats, altDoc = null }) {
   const t = TEXT[lang];
+  const altLang = lang === 'cn' ? 'en' : 'cn';
   const currentPath = docPath(lang, section, doc.year);
-  const altPath = docPath(lang === 'cn' ? 'en' : 'cn', section, doc.year);
+  // 另一种语言没有这一篇时，切换到它的栏目页，避免死链。
+  const altPath = altDoc ? docPath(altLang, section, altDoc.year) : sectionPath(altLang, section);
   const amount = lang === 'cn' ? stats?.chars : stats?.words;
   const meta = [doc.year, amount ? t.count(amount) : ''].filter(Boolean).join(' · ');
+  const heading = doc.title || String(doc.year);
 
   const main = `    <article class="letter">
       <header class="letter-head">
         <p class="kicker"><a href="${rel(currentPath, sectionPath(lang, section))}">${escapeHtml(section.title[lang])}</a></p>
-        <h1>${escapeHtml(doc.title)}</h1>
+        <h1>${escapeHtml(heading)}</h1>
         <p class="meta">${escapeHtml(meta)}</p>
       </header>
 ${toc(content.headings, lang)}
@@ -308,8 +328,8 @@ ${nav(prev, next, lang, section, currentPath)}`;
   return layout({
     site,
     lang,
-    pageTitle: `${doc.title} · ${site.title[lang]}`,
-    description: doc.body.replace(/[#>*|`_\-\s]/g, '').slice(0, 110),
+    pageTitle: `${heading} · ${site.title[lang]}`,
+    description: plainText(doc.body),
     currentPath,
     altPath,
     sidebar: sectionSidebar(lang, section, docs, doc.year, currentPath),

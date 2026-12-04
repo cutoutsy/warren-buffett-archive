@@ -46,6 +46,8 @@ function loadLang(section, lang, root) {
   return entries
     .map((name) => YEAR_FILE.exec(name))
     .filter(Boolean)
+    // 同名目录（如 1998.md/）不算文档，避免 readFileSync 抛 EISDIR 打断全站构建
+    .filter((match) => statSync(join(absolute, match[0]), { throwIfNoEntry: false })?.isFile())
     .map((match) => buildDoc(section.id, lang, dir, match[1], root))
     .sort((a, b) => a.year - b.year);
 }
@@ -60,7 +62,8 @@ function buildDoc(sectionId, lang, dir, year, root) {
     lang,
     sectionId,
     sourcePath,
-    title,
+    // 首行不是一级标题时退回年份，避免整页标题为空
+    title: title || String(year),
     body,
   };
 }
