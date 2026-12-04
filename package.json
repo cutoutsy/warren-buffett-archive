@@ -1,0 +1,19 @@
+{
+  "name": "warren-buffett-archive",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "伯克希尔·哈撒韦致股东信的中英文阅读站",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "serve": "node scripts/serve.mjs",
+    "test": "node --test tests/"
+  },
+  "dependencies": {
+    "markdown-it": "15.0.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
