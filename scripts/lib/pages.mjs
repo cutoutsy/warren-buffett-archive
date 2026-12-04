@@ -24,12 +24,15 @@ const TEXT = {
     home: '首页',
     archive: '档案',
     years: '年份',
+    allYears: '全部年份',
     toc: '目录',
     prev: '上一封',
     next: '下一封',
     count: (chars) => `约 ${chars.toLocaleString('zh-CN')} 字`,
     span: (a, b) => `${a}–${b} 年`,
     footer: '内容版权归伯克希尔·哈撒韦公司所有，本站仅供个人阅读。',
+    items: (n) => `${n} 篇`,
+    bilingual: (n) => `${n} 封 · 中英双语`,
     latest: '最新一封',
     other: 'English',
     this: '中文',
@@ -39,12 +42,15 @@ const TEXT = {
     home: 'Home',
     archive: 'Archive',
     years: 'Years',
+    allYears: 'All years',
     toc: 'Contents',
     prev: 'Previous letter',
     next: 'Next letter',
     count: (words) => `~${words.toLocaleString('en-US')} words`,
     span: (a, b) => `${a}–${b}`,
     footer: 'Letters © Berkshire Hathaway Inc. This site is for personal reading.',
+    items: (n) => `${n} entries`,
+    bilingual: (n) => `${n} letters · Chinese & English`,
     latest: 'Latest letter',
     other: '中文',
     this: 'English',
@@ -120,7 +126,7 @@ ${main}
 `;
 }
 
-function yearGrid(lang, section, docs, currentYear, currentPath) {
+function yearGrid(lang, section, docs, currentYear, currentPath, { label, className = 'year-grid' } = {}) {
   const t = TEXT[lang];
   const items = docs
     .map((doc) => {
@@ -130,8 +136,8 @@ function yearGrid(lang, section, docs, currentYear, currentPath) {
     })
     .join('\n');
 
-  return `    <p class="sidebar-title">${t.years}</p>
-    <ol class="year-grid">
+  return `    <p class="sidebar-title">${label ?? t.years}</p>
+    <ol class="${className}">
 ${items}
     </ol>`;
 }
@@ -223,7 +229,7 @@ export function homePage({ site, lang }) {
           <h2>${escapeHtml(section.title[lang])}</h2>
           <p>${escapeHtml(section.intro?.[lang] ?? '')}</p>
         </a>
-        <p class="card-meta">${range} · ${docs.length} ${t.archive}${latest}</p>
+        <p class="card-meta">${range} · ${t.items(docs.length)}${latest}</p>
       </li>`;
     })
     .join('\n');
@@ -232,7 +238,7 @@ export function homePage({ site, lang }) {
       <p class="kicker">${t.archive}</p>
       <h1>${escapeHtml(site.title[lang])}</h1>
       <p class="lede">${escapeHtml(site.description[lang])}</p>
-      ${span ? `<p class="stats">${t.span(span[0], span[1])}</p>` : ''}
+      ${span ? `<p class="stats">${t.span(span[0], span[1])} · ${t.bilingual(site.sections.flatMap((section) => section.langs[lang]).length)}</p>` : ''}
     </section>
     <ul class="cards">
 ${cards}
@@ -263,9 +269,9 @@ export function sectionPage({ site, lang, section }) {
       <p class="kicker"><a href="${rel(currentPath, homePath(lang))}">${t.home}</a></p>
       <h1>${escapeHtml(section.title[lang])}</h1>
       <p class="lede">${escapeHtml(section.intro?.[lang] ?? '')}</p>
-      <p class="stats">${range}${years.length ? ` · ${docs.length}` : ''}</p>
+      <p class="stats">${range}${years.length ? ` · ${t.items(docs.length)}` : ''}</p>
     </header>
-${yearGrid(lang, section, docs, null, currentPath)}`;
+${yearGrid(lang, section, docs, null, currentPath, { label: t.allYears, className: 'year-grid year-grid--all' })}`;
 
   return layout({
     site,

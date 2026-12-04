@@ -14,8 +14,9 @@
   --code-bg: #f2eee6;
   --shadow: 0 1px 2px rgb(0 0 0 / 6%);
 
-  --serif: Georgia, "Times New Roman", "Songti SC", "Noto Serif CJK SC",
-    "Noto Serif SC", "Source Han Serif SC", "SimSun", serif;
+  --serif: Georgia, "Times New Roman", "DejaVu Serif", "Liberation Serif",
+    "Noto Serif", "Songti SC",
+    "Noto Serif CJK SC", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
     "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
   --mono: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas,
@@ -271,21 +272,32 @@ a:hover {
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-  gap: 1px;
+  gap: 0.75rem;
   margin: 3rem 0 0;
   padding: 0;
   list-style: none;
-  background: var(--line);
-  border: 1px solid var(--line);
 }
 
 .card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 2rem;
   background: var(--bg);
-  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1.35rem 1.5rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.card:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  box-shadow: var(--shadow);
 }
 
 .card-link {
+  flex: 1 1 24rem;
   text-decoration: none;
 }
 
@@ -302,10 +314,11 @@ a:hover {
 }
 
 .card-meta {
-  margin-top: 1rem !important;
+  margin: 0;
   font-family: var(--sans);
-  font-size: 0.75rem !important;
+  font-size: 0.76rem;
   color: var(--muted);
+  white-space: nowrap;
 }
 
 .card-latest {
@@ -327,15 +340,15 @@ a:hover {
   line-height: 1.2;
 }
 
-.page-section .year-grid {
+.year-grid--all {
   grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
   gap: 0.35rem;
-  margin-top: 2.25rem;
+  margin-top: 0.8rem;
   padding: 0;
   font-size: 0.95rem;
 }
 
-.page-section .year-grid a {
+.year-grid--all a {
   padding: 0.55rem 0.5rem;
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -343,7 +356,7 @@ a:hover {
   background: var(--bg-soft);
 }
 
-.page-section .year-grid a:hover {
+.year-grid--all a:hover {
   border-color: var(--accent);
   background: var(--accent-soft);
   color: var(--accent);
@@ -652,6 +665,8 @@ a:hover {
 
   .toc ol {
     columns: 1;
+    max-height: 11rem;
+    overflow-y: auto;
   }
 }
 

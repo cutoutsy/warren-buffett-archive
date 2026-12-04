@@ -154,7 +154,7 @@ git commit -m "feat(site): render markdown with unique heading anchors"
 ```js
 test('正文页含语言切换与相邻年份', () => {
   const html = docPage(fixture);
-  assert.match(html, /href="\.\.\/en\/1990\.html"/);   // 中文页 → 英文页
+  assert.match(html, /href="en\/1990\.html"/);        // 中文页 → 英文页
   assert.match(html, /href="1989\.html"/);
   assert.match(html, /href="1991\.html"/);
 });
@@ -201,7 +201,7 @@ git commit -m "feat(site): page templates for home, section and letter"
 - [ ] **Step 1: 写失败测试**
 
 ```js
-test('构建产出 96 篇正文与 6 个索引页', () => {
+test('构建产出 96 篇正文与 4 个索引页', () => {
   const out = mkdtempSync(join(tmpdir(), 'site-'));
   build({ outDir: out });
   const files = listFiles(out);
@@ -309,7 +309,7 @@ git commit -m "ci: publish site to GitHub Pages"
 ### Task 7: 全量验证
 
 - [ ] **Step 1: 全量测试**：`npm test` → 全部通过
-- [ ] **Step 2: 干净构建**：`rm -rf dist && npm run build` → 102 个 HTML（96 正文 + 6 索引）
+- [ ] **Step 2: 干净构建**：`rm -rf dist && npm run build` → 100 个 HTML（96 正文 + 4 索引）
 - [ ] **Step 3: 链接检查**：脚本遍历 `dist/**/*.html` 的 `href`/`src`，确认目标存在
 - [ ] **Step 4: 本地预览**：`npm run serve`，抽查 `/`、`/letters/1990.html`、`/letters/en/2014.html`、移动宽度
 - [ ] **Step 5: 提交**
@@ -318,3 +318,16 @@ git commit -m "ci: publish site to GitHub Pages"
 git add -A
 git commit -m "chore: verify site build"
 ```
+
+---
+
+## 实施记录（与计划的偏差）
+
+| # | 计划里写的 | 实际做法 | 原因 |
+|---|---|---|---|
+| 1 | 正文页相对链接示例 `../en/1990.html` | `en/1990.html` | 用 `posix.relative()` 从当前页目录算，`letters/1990.html` 到 `letters/en/1990.html` 就是 `en/1990.html`；计划里的示例算错了 |
+| 2 | 索引页 6 个 | 4 个（`index.html`、`en/index.html`、`letters/index.html`、`letters/en/index.html`） | 首页也按语言各生成一份，语言切换才有一一对应关系 |
+| 3 | 内容可迁移到 `content/letters/` | 保持根目录 `cn/`、`en/` | 用户刚把文件放好，不为站点美观再搬一次；新栏目统一放 `content/<id>/` |
+| 4 | 所有正文都生成目录 | 只有 `h2` 数量 ≥ 4 才生成 | 1970–1990 年代的信多为小标题极少的长文，目录只有一两项反而碍事 |
+| 5 | 字数 | 中文按去空白的字符数，英文按分词数 | 中英文的「长度」不是一回事，分别标注「约 N 字」「~N words」 |
+| 6 | 方案里没写 | 额外加了 `scripts/check-links.mjs` 与打印样式 | 链接检查让 CI 能在发布前拦住坏链；打印样式是一行成本 |
